@@ -1,6 +1,6 @@
 {
   "name": "accurate-statusline",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "只显示真实数字的状态栏（Mod 原生版）：安装即用、不改 settings.json，可在 /config 中开关各模块。",
   "author": {
     "name": "mindsu-suki"

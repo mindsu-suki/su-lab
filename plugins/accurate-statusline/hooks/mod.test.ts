@@ -23,7 +23,7 @@ function transcriptText(rows: AssistantRow[]): string {
   )
 }
 
-function installBottomMocks(on: any, transcript: string, sim = { apiStepMs: 0 }) {
+function installBottomMocks(on: any, transcript: string, sim: any = { apiStepMs: 0 }) {
   const clk = mock.clock(on, { now: 1000 })
   sim._clock = clk as any
 
@@ -32,7 +32,15 @@ function installBottomMocks(on: any, transcript: string, sim = { apiStepMs: 0 })
 
   on('session.info', () => ({ value: { transcriptPath: '/mock/transcript.jsonl' } }) as any)
   on('session.cwd', () => ({ value: 'D:\\project\\my-app' }) as any)
-  on('session.model', () => ({ value: 'group/kimi-k3.2-flash' }) as any)
+  on('session.model', () => ({ value: sim.modelId || 'auto/kimi-k3.2-flash[1m]' }) as any)
+  on('settings.read', () => ({
+    value: {
+      options: [
+        { label: 'Kimi K3.2 Flash', model: 'auto/kimi-k3.2-flash[1m]' },
+        { label: 'GPT-6.3 Astra', model: 'auto/gpt-6.3-astra' },
+      ],
+    },
+  }) as any)
   on('session.usage', () => ({
     value: {
       startedAt: 0,
@@ -127,7 +135,7 @@ test('带颜色组件树：Context、去重 in/out、Cache、Git 与彩色标签
   const tree = await drawTree($)
   expect(tree.type).toBe('Box')
   const { plain, texts } = collectTextAndColors(tree)
-  expect(plain.includes('kimi-k3.2-flash')).toBe(true)
+  expect(plain.includes('Kimi K3.2 Flash')).toBe(true)
   expect(plain.includes('project/my-app')).toBe(true)
   expect(plain.includes('main*')).toBe(true)
   expect(plain.includes('Context 20k/400k (5%)')).toBe(true)
@@ -136,7 +144,7 @@ test('带颜色组件树：Context、去重 in/out、Cache、Git 与彩色标签
   expect(plain.includes('$')).toBe(false)
   expect(plain.includes('API ')).toBe(false)
 
-  expect(texts.find((t) => t.text === 'kimi-k3.2-flash')?.color).toBe('cyan')
+  expect(texts.find((t) => t.text === 'Kimi K3.2 Flash')?.color).toBe('cyan')
   expect(texts.find((t) => t.text === '20k/400k (5%)')?.color).toBe('green')
   expect(texts.find((t) => t.text === 'Context ')?.dim).toBe(true)
 })
@@ -171,7 +179,7 @@ test('options 关闭对应模块后不显示该段', { options: { showModel: fal
   await $.session.start({ cwd: 'D:\\project\\my-app', surface: 'terminal', isInteractive: true })
   await settle()
   const { plain } = collectTextAndColors(await drawTree($))
-  expect(plain.includes('kimi-k3.2-flash')).toBe(false)
+  expect(plain.includes('Kimi K3.2 Flash')).toBe(false)
   expect(plain.includes('main')).toBe(false)
   expect(plain.includes('Context 20k/400k (5%)')).toBe(true)
 })
@@ -191,4 +199,14 @@ test('turn.step 测量首 token 延迟并显示 TTFT (avg) 滑动平均与颜色
   const { plain, texts } = collectTextAndColors(await drawTree($))
   expect(plain.includes('TTFT 1.2s (avg)')).toBe(true)
   expect(texts.find((t) => t.text === '1.2s')?.color).toBe('green')
+})
+
+test("未在 modelPicker 中匹配到 label 时不显示原始 ID 和 [1m] 后缀", async ($, on) => {
+  installBottomMocks(on, transcriptText([]), { modelId: "auto/glm-5.4[1m]" })
+  await $.session.start({ cwd: "D:\\project\\my-app", surface: "terminal", isInteractive: true })
+  await settle()
+  const { plain } = collectTextAndColors(await drawTree($))
+  expect(plain.includes("GLM 5.4")).toBe(true)
+  expect(plain.includes("[1m]")).toBe(false)
+  expect(plain.includes("auto/")).toBe(false)
 })

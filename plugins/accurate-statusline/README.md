@@ -12,14 +12,14 @@
 ## 效果预览
 
 ```text
-kimi-k3.2-flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8k · Cache 97% │ TTFT 1.2s (avg)
+Kimi K3.2 Flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8k · Cache 97% │ TTFT 1.2s (avg)
 ```
 
 ## 各字段口径
 
 | 段落 | 含义与来源 |
 | --- | --- |
-| `kimi-k3.2-flash` | 模型名短名（若形如 `auto/xxx` 自动取最后一段） |
+| `Kimi K3.2 Flash` | 模型显示名（优先匹配 `/model` 菜单里配置的 `label`，自动去掉 `[1m]` 后缀，不再裸显示模型 ID） |
 | `D:/project main*` | 当前目录短路径，以及 Git 分支（有未提交改动时带 `*`，非 Git 仓库不显示） |
 | `Context 32k/400k (8%)` | 当前上下文窗口占用 / 窗口大小 / 百分比（三者强制自洽，不画粗格子进度条） |
 | `in 1.06M out 40.8k` | **本场会话真实累计**输入 / 输出 token。按 `message.id` 去重（同一回复拆成 thinking / text / tool_use 多行不会重复计数），包含 `cache_read` 与 `cache_creation` |

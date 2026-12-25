@@ -28,8 +28,60 @@ function num(v) {
 function shortModelName(model) {
   let name = String(model || "");
   if (name.indexOf("/") !== -1) name = name.split("/").pop();
+  // 去掉 [1m] 等方括号窗口后缀
+  name = name.replace(/\[[^\]]*\]$/, "");
   if (name.length > 26) name = name.slice(0, 25) + "…";
   return name;
+}
+
+// 当 modelPicker 中找不到 label 时的友好格式化：auto/kimi-k3.2-flash[1m] -> Kimi K3.2 Flash
+function prettifyModelId(modelId) {
+  const base = shortModelName(modelId);
+  const words = base.split(/[-_\s]+/).filter(Boolean);
+  const upperBrands = { glm: "GLM", gpt: "GPT", api: "API" };
+  return words
+    .map((w) => {
+      const lw = w.toLowerCase();
+      if (upperBrands[lw]) return upperBrands[lw];
+      if (/^\d/.test(w)) return w.toUpperCase();
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(" ");
+}
+
+// 从 settings 中解析当前模型对应的显示名（与 /model 菜单的 label 一致）
+async function resolveModelLabel($, modelId) {
+  if (!modelId) return "";
+  let resolvedId = modelId;
+  // 解析别名映射：opus/sonnet/haiku -> env 中配置的默认模型
+  if (modelId === "opus") {
+    const mapped = await $.env.get("ANTHROPIC_DEFAULT_OPUS_MODEL").catch(() => undefined);
+    if (mapped) resolvedId = mapped;
+  } else if (modelId === "sonnet") {
+    const mapped = await $.env.get("ANTHROPIC_DEFAULT_SONNET_MODEL").catch(() => undefined);
+    if (mapped) resolvedId = mapped;
+  } else if (modelId === "haiku") {
+    const mapped = await $.env.get("ANTHROPIC_DEFAULT_HAIKU_MODEL").catch(() => undefined);
+    if (mapped) resolvedId = mapped;
+  }
+
+  try {
+    const picker = await $.settings.read({ key: "modelPicker" }).catch(() => null);
+    const options = picker && Array.isArray(picker.options) ? picker.options : [];
+    for (const opt of options) {
+      if (!opt || typeof opt.model !== "string") continue;
+      // 精确匹配 model，或去掉末尾 [xxx] 后缀后匹配
+      const stripTag = (s) => s.replace(/\[[^\]]*\]$/, "");
+      if (opt.model === modelId || opt.model === resolvedId ||
+          stripTag(opt.model) === stripTag(modelId) || stripTag(opt.model) === stripTag(resolvedId)) {
+        if (typeof opt.label === "string" && opt.label.trim()) {
+          return opt.label.trim();
+        }
+      }
+    }
+  } catch (e) {}
+
+  return prettifyModelId(resolvedId || modelId);
 }
 
 function shortDirName(cwd) {
@@ -184,7 +236,9 @@ async function refreshUsage($, state) {
     const usage = await $.session.usage().catch(() => null);
 
     if (cwd) state.cwd = cwd;
-    if (model) state.model = model;
+    if (model) {
+      state.model = await resolveModelLabel($, model);
+    }
     if (usage && usage.context) {
       if (typeof usage.context.tokens === "number" && usage.context.tokens > 0) {
         state.contextTokens = usage.context.tokens;
