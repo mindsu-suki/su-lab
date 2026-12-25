@@ -1,8 +1,8 @@
 # su-lab
 
-自用的 Agent / Claude Code 插件与实用工具集合。本仓库**本身就是一个标准的 Claude Code 插件市场（Marketplace）**，支持一行命令一键安装所有插件。
+自用的 Agent 插件与实用工具集合（同时支持 **Claude Code** 和 **Pi**）。本仓库**本身就是一个标准的 Claude Code 插件市场（Marketplace）**，同时也是标准的 **Pi Package**（根目录 `package.json` 声明 `pi.extensions`）。
 
-## 一键安装（推荐）
+## Claude Code 版一键安装（推荐）
 
 只需一条命令（终端 PowerShell / bash 里执行，或在 Claude Code 会话里输入前面加 `!` 执行）：
 
@@ -32,11 +32,24 @@ Kimi K3.2 Flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8
 - `TTFT (avg)`：最近 20 次模型请求的平均首 Token 等待时间（反映网关与模型响应速度）
 - 不显示失真的估算价格
 
+## Pi 版一键安装（accurate-statusline for Pi）
+
+一条命令：
+
+```bash
+pi install git:github.com/mindsu-suki/su-lab
+```
+
+装好后重启 `pi` 或执行 `/reload` 生效。在 Pi 会话中输入 `/statusline` 可随时在自定义状态栏和 Pi 默认 footer 之间切换。
+
+详见 [plugins/pi-accurate-statusline/README.md](./plugins/pi-accurate-statusline/README.md)。
+
 ## 插件清单
 
-| 插件 | 类型 | 简介 | 运行要求 |
+| 插件 | 适用 Agent | 简介 | 运行要求 |
 | --- | --- | --- | --- |
-| [accurate-statusline](./plugins/accurate-statusline/) | Mod / StatusLine | 只显示真实数字的状态栏：模型 / 路径 / Git、`Context` 占用、会话去重累计 `in` / `out`、`Cache` 命中率、`TTFT` 平均首 Token 等待时间。默认不显示失真的估算价格。 | 原生 Mod 版需 Claude Code >= 2.1.287；另有 Node >= 18 命令行版兼容旧版 |
+| [accurate-statusline](./plugins/accurate-statusline/) | Claude Code | 只显示真实数字的状态栏：模型 / 路径 / Git、`Context` 占用、会话去重累计 `in` / `out`、`Cache` 命中率、`TTFT` 平均首 Token 等待时间。默认不显示失真的估算价格。 | 原生 Mod 版需 Claude Code >= 2.1.287；另有 Node >= 18 命令行版兼容旧版 |
+| [pi-accurate-statusline](./plugins/pi-accurate-statusline/) | Pi | 同一套指标口径的 Pi 原生扩展（`setFooter` 接管 footer，原生流式事件测真实 TTFT，自动取 `Model.name` 显示名） | Pi（`@earendil-works/pi-coding-agent`） |
 
 ## 本地开发调试（不走 GitHub）
 
@@ -56,13 +69,10 @@ claude plugin marketplace add ./
 su-lab/
 ├── .claude-plugin/
 │   └── marketplace.json          # 声明本仓库为插件市场（Claude Code 原生格式）
+├── package.json                  # 声明本仓库为 Pi Package（pi.extensions 指向 Pi 版入口）
 ├── plugins/
-│   └── <plugin-name>/
-│       ├── .claude-plugin/
-│       │   └── plugin.json       # 插件清单（含 userConfig 可视化配置项）
-│       ├── hooks/                # 原生 Mod 代码（若插件采用 Mod 方式）
-│       ├── README.md
-│       └── ...
+│   ├── accurate-statusline/      # Claude Code 版（Mod + 命令行脚本）
+│   └── pi-accurate-statusline/   # Pi 版扩展
 ├── CONTRIBUTING.md
 ├── LICENSE
 └── README.md
