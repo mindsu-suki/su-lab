@@ -13,12 +13,24 @@ claude plugin install accurate-statusline --marketplace mindsu-suki/su-lab
 它的作用是：**自动添加市场（如果还没添加）并立即安装插件**，不用分两步。
 
 装好后：
-- 新开的 Claude Code 会话自动生效（当前已打开的会话输入 `/reload-plugins` 立即生效）。
+- 新开的 Claude Code 会话自动生效（当前已打开的会话输入 `/reload-plugins` 或重启 Claude Code 生效）。
 - **不需要手动改 `settings.json`**：状态栏类插件以原生 Mod 形式直接接管状态栏绘制，卸载即彻底还原。
-- 想卸载时，在会话里执行 `/plugin uninstall accurate-statusline@su-lab` 即可。
+- 想卸载时执行 `/plugin uninstall accurate-statusline@su-lab` 即可。
 - 想自定义显示哪些模块，运行 `/plugin configure accurate-statusline@su-lab` 或 `/config` 找到插件配置项即可勾选开关。
 
-> 提示：如果你之前用脚本方式改过 `~/.claude/settings.json` 的 `statusLine`，Mod 版默认会尊重并保留你已有的 `statusLine` 命令输出；想用 Mod 原生版替代它，运行插件目录下的 `node uninstall.mjs` 或手动删掉 `settings.json` 里的 `statusLine` 字段即可。
+> 提示：如果你之前用脚本方式在 `~/.claude/settings.json` 里手动配置过 `statusLine`，Mod 版默认会尊重并保留旧命令的输出。想切换到 Mod 原生版，删掉 `settings.json` 里的 `statusLine` 字段即可。
+
+### 效果预览
+
+```text
+Kimi K3.2 Flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8k · Cache 97% │ TTFT 1.2s (avg)
+```
+
+- `Context`：当前上下文占用（<50% 绿 / ≥50% 黄 / ≥80% 红）
+- `in` / `out`：本场会话真实累计输入/输出 token（按消息 ID 去重）
+- `Cache`：输入 token 缓存命中率
+- `TTFT (avg)`：最近 20 次模型请求的平均首 Token 等待时间（反映网关与模型响应速度）
+- 不显示失真的估算价格
 
 ## 插件清单
 
