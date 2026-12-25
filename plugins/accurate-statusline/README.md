@@ -32,18 +32,16 @@ Kimi K3.2 Flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8
 
 要求：Claude Code >= 2.1.287（原生支持 Mod）。
 
-在 Claude Code 会话中依次输入：
-
-```text
-/plugin marketplace add mindsu-suki/su-lab
-/plugin install accurate-statusline@su-lab
-```
-
-或在终端中执行：
+一条命令即可（自动添加市场并安装）：
 
 ```bash
-claude plugin marketplace add mindsu-suki/su-lab
-claude plugin install accurate-statusline@su-lab
+claude plugin install accurate-statusline --marketplace mindsu-suki/su-lab
+```
+
+也可以直接在 Claude Code 会话输入框里粘贴这一行（前面加上 `!` 让它直接运行）：
+
+```text
+! claude plugin install accurate-statusline --marketplace mindsu-suki/su-lab
 ```
 
 安装后：

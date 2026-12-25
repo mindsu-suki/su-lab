@@ -4,19 +4,13 @@
 
 ## 一键安装（推荐）
 
-只需要在 Claude Code 会话里依次执行下面两条斜杠命令：
-
-```text
-/plugin marketplace add mindsu-suki/su-lab
-/plugin install accurate-statusline@su-lab
-```
-
-或者在终端（PowerShell / bash）里执行等价命令：
+只需一条命令（终端 PowerShell / bash 里执行，或在 Claude Code 会话里输入前面加 `!` 执行）：
 
 ```bash
-claude plugin marketplace add mindsu-suki/su-lab
-claude plugin install accurate-statusline@su-lab
+claude plugin install accurate-statusline --marketplace mindsu-suki/su-lab
 ```
+
+它的作用是：**自动添加市场（如果还没添加）并立即安装插件**，不用分两步。
 
 装好后：
 - 新开的 Claude Code 会话自动生效（当前已打开的会话输入 `/reload-plugins` 立即生效）。
