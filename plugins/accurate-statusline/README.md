@@ -64,7 +64,7 @@ claude plugin install accurate-statusline@su-lab
 | `showContext` | `true` | 显示 `Context` 占用与百分比 |
 | `showTokens` | `true` | 显示 `in` / `out` 累计 token |
 | `showCache` | `true` | 显示 `Cache` 命中率 |
-| `showApiTime` | `true` | 显示 `TTFT` 平均首 Token 等待时间 |
+| `showTtft` | `true` | 显示 `TTFT` 平均首 Token 等待时间 |
 | `refreshIntervalMs` | `3000` | 后台统计刷新间隔（毫秒） |
 
 ## 方式二：命令行脚本版（兼容旧版）

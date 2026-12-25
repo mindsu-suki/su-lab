@@ -22,7 +22,7 @@ claude plugin install accurate-statusline@su-lab
 - 新开的 Claude Code 会话自动生效（当前已打开的会话输入 `/reload-plugins` 立即生效）。
 - **不需要手动改 `settings.json`**：状态栏类插件以原生 Mod 形式直接接管状态栏绘制，卸载即彻底还原。
 - 想卸载时，在会话里执行 `/plugin uninstall accurate-statusline@su-lab` 即可。
-- 想自定义显示哪些模块，运行 `/config` 找到插件配置项即可勾选开关。
+- 想自定义显示哪些模块，运行 `/plugin configure accurate-statusline@su-lab` 或 `/config` 找到插件配置项即可勾选开关。
 
 > 提示：如果你之前用脚本方式改过 `~/.claude/settings.json` 的 `statusLine`，Mod 版默认会尊重并保留你已有的 `statusLine` 命令输出；想用 Mod 原生版替代它，运行插件目录下的 `node uninstall.mjs` 或手动删掉 `settings.json` 里的 `statusLine` 字段即可。
 
