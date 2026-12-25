@@ -171,6 +171,8 @@ export function buildFooterLine(opts) {
 
   const line = segments.join(sep);
   if (!line) return "";
+  const indent = Math.max(0, Math.min(20, Number(config.indent) || 0));
+  const prefix = " ".repeat(indent);
   const truncate = opts.truncate || fallbackTruncate;
-  return truncate(line, Math.max(1, width), "…");
+  return prefix + truncate(line, Math.max(1, width - indent), "…");
 }

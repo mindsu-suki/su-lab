@@ -64,3 +64,17 @@ test("buildFooterLine 标签、配色、无价格与 TTFT 阈值", () => {
   assert.match(line, /\[success\]55k/);
   assert.match(line, /\[success\]1\.2s/);
 });
+
+test("左侧默认缩进与自定义 indent", () => {
+  const base = {
+    theme: { fg: (_c, s) => s },
+    width: 200,
+    cwd: "D:\\project",
+    modelLabel: "Kimi",
+    totals: null,
+    ttftList: [],
+  };
+  assert.ok(buildFooterLine({ ...base, config: { indent: 2 } }).startsWith("  Kimi"));
+  assert.ok(buildFooterLine({ ...base, config: { indent: 0 } }).startsWith("Kimi"));
+  assert.ok(buildFooterLine({ ...base, config: {} }).startsWith("Kimi")); // 未传配置时不缩进
+});

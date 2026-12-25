@@ -17,6 +17,7 @@ try {
 
 const DEFAULT_CONFIG = {
   enabled: true,
+  indent: 2,
   showModel: true,
   showDir: true,
   showGit: true,

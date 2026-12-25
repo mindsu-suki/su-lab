@@ -52,6 +52,7 @@ pi remove git:github.com/mindsu-suki/su-lab
 ```json
 {
   "enabled": true,
+  "indent": 2,
   "showModel": true,
   "showDir": true,
   "showGit": true,
@@ -62,7 +63,7 @@ pi remove git:github.com/mindsu-suki/su-lab
 }
 ```
 
-改完后执行 `/reload` 生效。
+改完后执行 `/reload` 生效。`indent` 控制左侧缩进空格数（默认 `2`，设为 `0` 即贴最左）。
 
 ## 兼容性提示
 
