@@ -1,4 +1,4 @@
-# su_agent_plugin_hub
+# su-lab
 
 自用的 Agent / Claude Code 插件与实用工具集合。每个插件独立放在 `plugins/<plugin-name>/` 下，自带说明、安装脚本和测试，不依赖外部付费服务，也不会上传任何本地数据。
 
@@ -11,7 +11,7 @@
 ## 仓库结构
 
 ```text
-su_agent_plugin_hub/
+su-lab/
 ├── plugins/
 │   └── <plugin-name>/
 │       ├── README.md          # 功能说明、预览、安装与卸载方法
