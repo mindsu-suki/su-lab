@@ -9,11 +9,32 @@ export function stripAnsi(s) {
   return String(s).replace(ANSI_RE, "");
 }
 
-export function fallbackVisibleWidth(s) {
-  return [...stripAnsi(s)].length;
+function charWidth(ch) {
+  const cp = ch.codePointAt(0);
+  // 常见全角 / CJK 宽字符按 2 列计算
+  if (
+    (cp >= 0x1100 && cp <= 0x115f) ||
+    (cp >= 0x2e80 && cp <= 0xa4cf) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe30 && cp <= 0xfe4f) ||
+    (cp >= 0xff00 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) ||
+    (cp >= 0x1f300 && cp <= 0x1faff) ||
+    (cp >= 0x20000 && cp <= 0x3fffd)
+  ) {
+    return 2;
+  }
+  return 1;
 }
 
-/** ANSI 安全的截断兜底（Pi 运行时会注入 @earendil-works/pi-tui 的 truncateToWidth） */
+export function fallbackVisibleWidth(s) {
+  let w = 0;
+  for (const ch of stripAnsi(s)) w += charWidth(ch);
+  return w;
+}
+
+/** ANSI 安全的截断兜底（支持 CJK 宽字符，行为与 pi-tui truncateToWidth 一致） */
 export function fallbackTruncate(s, width, ellipsis = "…") {
   if (fallbackVisibleWidth(s) <= width) return s;
   let out = "";
@@ -25,7 +46,7 @@ export function fallbackTruncate(s, width, ellipsis = "…") {
       out += tok;
       continue;
     }
-    const tw = fallbackVisibleWidth(tok);
+    const tw = charWidth(tok);
     if (w + tw > budget) break;
     out += tok;
     w += tw;

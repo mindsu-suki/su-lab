@@ -55,7 +55,7 @@ function createMockCtx() {
 test("TTFT 只在首个内容 delta 时计入一次，配置开关可恢复默认 footer", async () => {
   process.env.PI_ACCURATE_STATUSLINE_CONFIG = "Z:\\nonexistent.json";
   const pi = createMockPi();
-  await accurateStatusline(pi);
+  accurateStatusline(pi);
   const ctx = createMockCtx();
 
   pi.emit("session_start", { type: "session_start", reason: "startup" }, ctx);

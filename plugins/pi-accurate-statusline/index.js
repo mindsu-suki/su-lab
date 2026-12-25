@@ -6,14 +6,10 @@
  * - TTFT 为最近 20 次 LLM 请求的真实首 token 等待时间滑动平均
  * - 默认开启，可用 /statusline 切换回 Pi 默认 footer
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { homedir } from "node:os";
 import { TTFT_WINDOW, buildFooterLine, collectUsage } from "./stats.mjs";
-
-let truncateToWidth;
-try {
-  ({ truncateToWidth } = await import("@earendil-works/pi-tui"));
-} catch {
-  truncateToWidth = undefined; // 测试等无宿主模块映射环境使用 stats.mjs 内置截断
-}
 
 const DEFAULT_CONFIG = {
   enabled: true,
@@ -33,25 +29,20 @@ const FIRST_CONTENT_EVENTS = new Set([
   "toolcall_delta",
 ]);
 
-async function loadConfig() {
+function loadConfig() {
   const cfg = { ...DEFAULT_CONFIG };
   try {
-    const { readFileSync, existsSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const { homedir } = await import("node:os");
     const agentDir = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
     const file =
       process.env.PI_ACCURATE_STATUSLINE_CONFIG || join(agentDir, "accurate-statusline.json");
-    if (existsSync(file)) {
-      const raw = JSON.parse(readFileSync(file, "utf8"));
-      if (raw && typeof raw === "object") Object.assign(cfg, raw);
-    }
+    const raw = JSON.parse(readFileSync(file, "utf8"));
+    if (raw && typeof raw === "object") Object.assign(cfg, raw);
   } catch {}
   return cfg;
 }
 
-export default async function accurateStatusline(pi) {
-  const config = await loadConfig();
+export default function accurateStatusline(pi) {
+  const config = loadConfig();
   const state = {
     active: config.enabled !== false,
     ttftList: [],
@@ -123,7 +114,6 @@ export default async function accurateStatusline(pi) {
             buildFooterLine({
               theme,
               width,
-              truncate: truncateToWidth,
               cwd: ctx.cwd,
               branch: footerData.getGitBranch?.() || null,
               modelLabel: modelLabelFor(ctx),
