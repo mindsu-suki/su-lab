@@ -30,7 +30,7 @@ claude plugin install accurate-statusline@su-lab
 
 | 插件 | 类型 | 简介 | 运行要求 |
 | --- | --- | --- | --- |
-| [accurate-statusline](./plugins/accurate-statusline/) | Mod / StatusLine | 只显示真实数字的状态栏：模型 / 路径 / Git、`Context` 占用、会话去重累计 `in` / `out`、`Cache` 命中率、`API` 实际耗时。默认不显示失真的估算价格。 | 原生 Mod 版需 Claude Code >= 2.1.287；另有 Node >= 18 命令行版兼容旧版 |
+| [accurate-statusline](./plugins/accurate-statusline/) | Mod / StatusLine | 只显示真实数字的状态栏：模型 / 路径 / Git、`Context` 占用、会话去重累计 `in` / `out`、`Cache` 命中率、`TTFT` 平均首 Token 等待时间。默认不显示失真的估算价格。 | 原生 Mod 版需 Claude Code >= 2.1.287；另有 Node >= 18 命令行版兼容旧版 |
 
 ## 本地开发调试（不走 GitHub）
 

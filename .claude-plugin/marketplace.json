@@ -11,8 +11,8 @@
     {
       "name": "accurate-statusline",
       "source": "./plugins/accurate-statusline",
-      "version": "0.2.0",
-      "description": "只显示真实数字的 Claude Code 状态栏：Context、去重累计 in/out、Cache 命中率、API 实际耗时，默认不显示失真的价格。"
+      "version": "0.3.0",
+      "description": "只显示真实数字的 Claude Code 状态栏：Context、去重累计 in/out、Cache 命中率、TTFT 平均首 Token 延迟，默认不显示失真的价格。"
     }
   ]
 }

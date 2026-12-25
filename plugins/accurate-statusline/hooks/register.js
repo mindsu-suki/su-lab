@@ -1,7 +1,8 @@
 // accurate-statusline — Claude Code 原生 Mod 版（需 Claude Code >= 2.1.287）
-// 通过 ui.render 的 StatusLine 钩子直接绘制状态栏：不改用户的 settings.json。
+// 通过 ui.render 的 StatusLine 钩子直接绘制带颜色的组件树，不修改 settings.json。
 
 const MAX_SEEN_IDS = 4000;
+const TTFT_WINDOW = 20; // 统计最近 20 次模型请求的 TTFT 滑动平均
 
 function fmtTokens(n) {
   if (!Number.isFinite(n) || n <= 0) return "0";
@@ -12,12 +13,11 @@ function fmtTokens(n) {
   return String(n);
 }
 
-function fmtDuration(ms) {
-  if (!Number.isFinite(ms) || ms < 0) return "";
-  const s = Math.round(ms / 1000);
-  if (s < 60) return s + "s";
-  if (s < 3600) return Math.floor(s / 60) + "m" + String(s % 60).padStart(2, "0") + "s";
-  return Math.floor(s / 3600) + "h" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + "m";
+function fmtSeconds(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return "0s";
+  const s = ms / 1000;
+  if (s < 10) return s.toFixed(1).replace(/\.0$/, "") + "s";
+  return Math.round(s) + "s";
 }
 
 function num(v) {
@@ -209,6 +209,76 @@ function requestRedraw($) {
   } catch (e) {}
 }
 
+// 构建带颜色组件树：标签暗灰、数值高亮，Context 与 TTFT 按阈值变色
+function buildColoredTree($, e, state) {
+  const { Box, Text } = $.ui.resolve(e);
+  const o = state.opts;
+  const children = [];
+
+  const label = (text) => Text({ dimColor: true, children: [text] });
+  const value = (text, color) => color ? Text({ color: color, children: [text] }) : Text({ children: [text] });
+  const sep = () => Text({ dimColor: true, children: [" │ "] });
+
+  const pushSeg = (nodes) => {
+    if (children.length > 0) children.push(sep());
+    for (const n of nodes) children.push(n);
+  };
+
+  // 1. 模型 + 目录 + git
+  const left = [];
+  if (o.showModel && state.model) left.push(Text({ color: "cyan", children: [shortModelName(state.model)] }));
+  if (o.showDir && state.cwd) {
+    const d = shortDirName(state.cwd);
+    if (d) left.push(Text({ color: "blue", children: [" " + d] }));
+  }
+  if (o.showGit && state.git) {
+    left.push(Text({ color: "magenta", children: [" " + state.git.branch] }));
+    if (state.git.dirty) left.push(Text({ color: "yellow", children: ["*"] }));
+  }
+  if (left.length > 0) pushSeg(left);
+
+  // 2. Context
+  const used = state.contextTokens || state.totals.lastMainInput;
+  const win = state.contextWindow;
+  if (used > 0 && o.showContext) {
+    let pct = typeof state.contextPercent === "number" && state.contextPercent >= 0
+      ? state.contextPercent
+      : (win > 0 ? (used / win) * 100 : null);
+    const pctInt = pct !== null ? Math.round(pct) : null;
+    const pctColor = pctInt === null ? undefined : pctInt >= 80 ? "red" : pctInt >= 50 ? "yellow" : "green";
+
+    let val = fmtTokens(used);
+    if (win > 0 && !(pct !== null && Math.abs((used / win) * 100 - pct) > 1.5 && pct > 0.05)) {
+      val += "/" + fmtTokens(win);
+    }
+    if (pctInt !== null) val += " (" + pctInt + "%)";
+    pushSeg([label("Context "), value(val, pctColor)]);
+  }
+
+  // 3. in / out + Cache
+  const t = state.totals;
+  const segTokens = [];
+  if (o.showTokens && (t.input > 0 || t.output > 0)) {
+    segTokens.push(label("in "), value(fmtTokens(t.input)), label(" out "), value(fmtTokens(t.output)));
+  }
+  if (o.showCache && t.input > 0) {
+    if (segTokens.length > 0) segTokens.push(label(" · "));
+    segTokens.push(label("Cache "), value(Math.round((t.cacheRead / t.input) * 100) + "%"));
+  }
+  if (segTokens.length > 0) pushSeg(segTokens);
+
+  // 4. TTFT 平均首 token 等待时间（最近 N 次滑动平均）
+  if (o.showTtft && state.ttftList.length > 0) {
+    const sum = state.ttftList.reduce((a, b) => a + b, 0);
+    const avgMs = sum / state.ttftList.length;
+    const ttftColor = avgMs < 2000 ? "green" : avgMs < 5000 ? "yellow" : "red";
+    pushSeg([label("TTFT "), value(fmtSeconds(avgMs), ttftColor), label(" (avg)")]);
+  }
+
+  if (children.length === 0) return null;
+  return Box({ flexDirection: "row", flexWrap: "nowrap", width: "100%", children: children });
+}
+
 export function register(on, options) {
   const opts = {
     showModel: true,
@@ -217,12 +287,16 @@ export function register(on, options) {
     showContext: true,
     showTokens: true,
     showCache: true,
-    showApiTime: true,
+    showTtft: true,
     refreshIntervalMs: 3000,
   };
   if (options) {
     for (const k of Object.keys(opts)) {
       if (options[k] !== undefined && options[k] !== null) opts[k] = options[k];
+    }
+    // 兼容旧的配置键 showApiTime：若用户显式传了 false 则关闭 TTFT 段
+    if (options.showApiTime === false && options.showTtft === undefined) {
+      opts.showTtft = false;
     }
   }
 
@@ -234,7 +308,7 @@ export function register(on, options) {
     contextTokens: 0,
     contextWindow: 0,
     contextPercent: null,
-    apiMs: 0,
+    ttftList: [],
     transcriptPath: "",
     transcriptOffset: 0,
     partialBytes: new Uint8Array(0),
@@ -253,21 +327,24 @@ export function register(on, options) {
     return next(e);
   });
 
+  // 精确测量每次模型请求的首 token 等待时间：从请求发起(进入生成器前同步计时)到首个内容块(text/thinking/tool)到达
   on("turn.step", async function* ($, e, next) {
     const t0 = await $.clock.now();
-    try {
-      const r = yield* next(e);
-      const t1 = await $.clock.now();
-      if (t1 > t0) {
-        state.apiMs += t1 - t0;
+    let gotFirst = false;
+    const stream = next(e);
+    for await (const chunk of stream) {
+      if (!gotFirst && chunk && (chunk.kind === "text" || chunk.kind === "thinking" || chunk.kind === "tool")) {
+        gotFirst = true;
+        const dt = (await $.clock.now()) - t0;
+        state.ttftList.push(dt);
+        while (state.ttftList.length > TTFT_WINDOW) state.ttftList.shift();
         requestRedraw($);
       }
-      return r;
-    } catch (err) {
-      const t1 = await $.clock.now();
-      if (t1 > t0) state.apiMs += t1 - t0;
-      throw err;
+      yield chunk;
     }
+    // 若未收到内容块就结束，把流的结果交回引擎（不改动响应）
+    const r = await stream.result.catch(() => undefined);
+    return r;
   });
 
   on("turn.complete", ($, e, next) => {
@@ -282,57 +359,10 @@ export function register(on, options) {
   });
 
   on("ui.render", { component: "StatusLine" }, ($, e, next) => {
+    // 尊重用户自己的 statusLine 命令或企业托管配置
     if (e.props && (e.props.text || e.props.isManaged)) return next(e);
-
-    const parts = [];
-    const o = state.opts;
-
-    if (o.showModel && state.model) parts.push(shortModelName(state.model));
-    if (o.showDir && state.cwd) {
-      const d = shortDirName(state.cwd);
-      if (d) parts.push(d);
-    }
-    if (o.showGit && state.git) {
-      parts.push(state.git.branch + (state.git.dirty ? "*" : ""));
-    }
-
-    const used = state.contextTokens || state.totals.lastMainInput;
-    const win = state.contextWindow;
-    if (used > 0 && o.showContext) {
-      let pct = typeof state.contextPercent === "number" && state.contextPercent >= 0
-        ? state.contextPercent
-        : (win > 0 ? (used / win) * 100 : null);
-      if (pct !== null && win > 0) {
-        const calcPct = (used / win) * 100;
-        if (Math.abs(calcPct - pct) > 1.5 && pct > 0.05) {
-          parts.push("Context " + fmtTokens(used) + " (" + Math.round(pct) + "%)");
-        } else {
-          parts.push("Context " + fmtTokens(used) + "/" + fmtTokens(win) + " (" + Math.round(pct) + "%)");
-        }
-      } else {
-        parts.push("Context " + fmtTokens(used) + (win > 0 ? "/" + fmtTokens(win) : "") + (pct !== null ? " (" + Math.round(pct) + "%)" : ""));
-      }
-    }
-
-    const t = state.totals;
-    if ((o.showTokens && (t.input > 0 || t.output > 0)) || (o.showCache && t.input > 0)) {
-      let s = "";
-      if (o.showTokens && (t.input > 0 || t.output > 0)) {
-        s = "in " + fmtTokens(t.input) + " out " + fmtTokens(t.output);
-      }
-      if (o.showCache && t.input > 0) {
-        if (s) s += " · ";
-        s += "Cache " + Math.round((t.cacheRead / t.input) * 100) + "%";
-      }
-      parts.push(s);
-    }
-
-    if (o.showApiTime && state.apiMs > 0) {
-      parts.push("API " + fmtDuration(state.apiMs));
-    }
-
-    const text = parts.join(" │ ");
-    if (!text) return next(e);
-    return next({ ...e, props: { ...e.props, text: text } });
+    const tree = buildColoredTree($, e, state);
+    if (tree) return tree;
+    return next(e);
   });
 }

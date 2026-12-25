@@ -12,7 +12,7 @@
 ## 效果预览
 
 ```text
-kimi-k3.2-flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8k · Cache 97% │ API 48s
+kimi-k3.2-flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8k · Cache 97% │ TTFT 1.2s (avg)
 ```
 
 ## 各字段口径
@@ -24,7 +24,7 @@ kimi-k3.2-flash D:/project main* │ Context 32k/400k (8%) │ in 1.06M out 40.8
 | `Context 32k/400k (8%)` | 当前上下文窗口占用 / 窗口大小 / 百分比（三者强制自洽，不画粗格子进度条） |
 | `in 1.06M out 40.8k` | **本场会话真实累计**输入 / 输出 token。按 `message.id` 去重（同一回复拆成 thinking / text / tool_use 多行不会重复计数），包含 `cache_read` 与 `cache_creation` |
 | `Cache 97%` | 输入 token 中缓存读取（`cache_read_input_tokens`）的占比 |
-| `API 48s` | 模型 API 实际累计耗时，**不包含**挂机等待你输入的时间 |
+| `TTFT 1.2s (avg)` | 平均首 Token 等待时间（最近 20 次模型请求的滑动平均）。从发起请求到收到第一个内容 token 的真实耗时；<2s 绿、<5s 黄、≥5s 红 |
 
 > **关于价格**：默认**不显示 `$` 金额**。Claude Code 传入的 `total_cost_usd` 是按内置官方价目表估算的等价金额，在使用非官方网关、包月套餐或私有部署时与真实扣费无关，因此默认去掉以免误导。
 
@@ -64,7 +64,7 @@ claude plugin install accurate-statusline@su-lab
 | `showContext` | `true` | 显示 `Context` 占用与百分比 |
 | `showTokens` | `true` | 显示 `in` / `out` 累计 token |
 | `showCache` | `true` | 显示 `Cache` 命中率 |
-| `showApiTime` | `true` | 显示 `API` 实际耗时 |
+| `showApiTime` | `true` | 显示 `TTFT` 平均首 Token 等待时间 |
 | `refreshIntervalMs` | `3000` | 后台统计刷新间隔（毫秒） |
 
 ## 方式二：命令行脚本版（兼容旧版）
@@ -109,6 +109,8 @@ node install.mjs --uninstall
 # 或者
 node uninstall.mjs
 ```
+
+> **CLI 版说明**：命令行脚本版（方式二）无法拦截模型的流式响应块，拿不到精确的首 token 时间，因此最后一段保留显示 `API` 累计实际耗时（或设 `STATUSLINE_SHOW_API=0` 隐藏）。想要 `TTFT` 平均首 Token 延迟请使用方式一的 Mod 版。
 
 ## 隐私与性能
 
