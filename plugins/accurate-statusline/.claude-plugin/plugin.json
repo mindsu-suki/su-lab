@@ -1,0 +1,59 @@
+{
+  "name": "accurate-statusline",
+  "version": "0.2.0",
+  "description": "只显示真实数字的状态栏（Mod 原生版）：安装即用、不改 settings.json，可在 /config 中开关各模块。",
+  "author": {
+    "name": "mindsu-suki"
+  },
+  "license": "MIT",
+  "userConfig": {
+    "showModel": {
+      "type": "boolean",
+      "title": "显示模型名",
+      "description": "显示当前模型短名（如 Kimi K3.2 Flash）",
+      "default": true
+    },
+    "showDir": {
+      "type": "boolean",
+      "title": "显示目录",
+      "description": "显示当前工作目录短路径",
+      "default": true
+    },
+    "showGit": {
+      "type": "boolean",
+      "title": "显示 Git 分支",
+      "description": "在 Git 仓库内显示当前分支与未提交标记 *",
+      "default": true
+    },
+    "showContext": {
+      "type": "boolean",
+      "title": "显示上下文占用",
+      "description": "显示 Context 占用/窗口 (百分比)，>=50% 变黄、>=80% 变红",
+      "default": true
+    },
+    "showTokens": {
+      "type": "boolean",
+      "title": "显示累计输入输出",
+      "description": "显示会话真实累计 in / out tokens（按消息 ID 去重）",
+      "default": true
+    },
+    "showCache": {
+      "type": "boolean",
+      "title": "显示缓存命中率",
+      "description": "显示 Cache 命中率百分比",
+      "default": true
+    },
+    "showApiTime": {
+      "type": "boolean",
+      "title": "显示 API 耗时",
+      "description": "显示模型实际响应累计耗时 API（不含挂机等待时间）",
+      "default": true
+    },
+    "refreshIntervalMs": {
+      "type": "number",
+      "title": "刷新间隔（毫秒）",
+      "description": "后台统计与 Git 状态的刷新周期，默认 3000ms",
+      "default": 3000
+    }
+  }
+}

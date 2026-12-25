@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  cli-tests:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -18,5 +18,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - name: Run accurate-statusline tests
+      - name: Run accurate-statusline CLI tests
         run: node --test plugins/accurate-statusline/*.test.mjs
+
+  mod-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        if: false # 占位说明：Mod 沙盒测试需要本机已安装 claude CLI
+      - name: Validate plugin manifest
+        run: |
+          if command -v claude >/dev/null 2>&1; then
+            claude plugin validate plugins/accurate-statusline
+            claude plugin test plugins/accurate-statusline
+          else
+            echo "claude CLI not preinstalled on runner; skipping mod sandbox tests"
+          fi

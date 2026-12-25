@@ -215,6 +215,12 @@ function scanTranscript(transcriptPath) {
   return result;
 }
 
+// ---------- 显示开关（默认全开，设环境变量为 0/false/no/off 可关闭对应段） ----------
+function sectionEnabled(key) {
+  const v = String(process.env[key] ?? "1").trim().toLowerCase();
+  return !(v === "0" || v === "false" || v === "no" || v === "off");
+}
+
 // ---------- 主流程 ----------
 function buildLine(d) {
   const sections = [];
@@ -222,7 +228,9 @@ function buildLine(d) {
 
   // 1. 模型 + 目录 + git
   const leftParts = [];
-  let modelName = (d.model && (d.model.display_name || d.model.id)) || "";
+  let modelName = sectionEnabled("STATUSLINE_SHOW_MODEL")
+    ? (d.model && (d.model.display_name || d.model.id)) || ""
+    : "";
   if (modelName.includes("/")) modelName = modelName.split("/").pop();
   if (modelName.length > 26) modelName = modelName.slice(0, 25) + "…";
   if (modelName) leftParts.push(colored(C.model, modelName));
@@ -231,19 +239,21 @@ function buildLine(d) {
     (d.workspace && (d.workspace.current_dir || d.workspace.project_dir)) ||
     d.cwd ||
     "";
-  if (cwd) {
+  if (cwd && (sectionEnabled("STATUSLINE_SHOW_DIR") || sectionEnabled("STATUSLINE_SHOW_GIT"))) {
     const norm = String(cwd).replace(/\\/g, "/").replace(/\/+$/, "");
-    const segs = norm.split("/").filter(Boolean);
-    let shortDir;
-    if (/^[A-Za-z]:$/.test(segs[0] || "") && segs.length === 2) {
-      shortDir = segs.join("/"); // 例如 D:/project，保留盘符避免同名目录混淆
-    } else {
-      shortDir = segs.slice(-2).join("/") || norm;
+    if (sectionEnabled("STATUSLINE_SHOW_DIR")) {
+      const segs = norm.split("/").filter(Boolean);
+      let shortDir;
+      if (/^[A-Za-z]:$/.test(segs[0] || "") && segs.length === 2) {
+        shortDir = segs.join("/"); // 例如 D:/project，保留盘符避免同名目录混淆
+      } else {
+        shortDir = segs.slice(-2).join("/") || norm;
+      }
+      if (shortDir.length > 32) shortDir = "…" + shortDir.slice(-31);
+      leftParts.push(colored(C.dir, shortDir));
     }
-    if (shortDir.length > 32) shortDir = "…" + shortDir.slice(-31);
-    leftParts.push(colored(C.dir, shortDir));
 
-    const git = getGitInfo(cwd);
+    const git = sectionEnabled("STATUSLINE_SHOW_GIT") ? getGitInfo(cwd) : null;
     if (git) {
       const branchText =
         colored(C.branch, git.branch) + (git.dirty ? colored(C.dirty, "*") : "");
@@ -267,7 +277,7 @@ function buildLine(d) {
   let pct = Number(ctx.used_percentage);
   if (!Number.isFinite(pct) || pct < 0) pct = null;
 
-  if (used > 0) {
+  if (used > 0 && sectionEnabled("STATUSLINE_SHOW_CONTEXT")) {
     // 若 used_percentage 与 used/winSize 不一致（例如分母按自动压缩窗口算），
     // 反推有效分母，保证 "占用/窗口 (百分比)" 三者永远一致。
     if (pct !== null && winSize > 0) {
@@ -295,29 +305,36 @@ function buildLine(d) {
   }
 
   // 3. 会话真实累计输入/输出 + 缓存命中率（来自 transcript 按 message.id 去重统计）
+  const showTokens = sectionEnabled("STATUSLINE_SHOW_TOKENS");
+  const showCache = sectionEnabled("STATUSLINE_SHOW_CACHE");
   const t = totalsInfo.totals;
-  if (t.input > 0 || t.output > 0) {
-    let line =
-      colored(C.dim, "in ") + colored(C.text, fmtTokens(t.input)) +
-      " " +
-      colored(C.dim, "out ") + colored(C.text, fmtTokens(t.output));
-    if (t.input > 0) {
-      const cachePct = Math.round((t.cacheRead / t.input) * 100);
-      line += colored(C.dim, " · Cache ") + colored(C.text, cachePct + "%");
+  if ((showTokens && (t.input > 0 || t.output > 0)) || (showCache && t.input > 0)) {
+    let line = "";
+    if (showTokens && (t.input > 0 || t.output > 0)) {
+      line =
+        colored(C.dim, "in ") + colored(C.text, fmtTokens(t.input)) +
+        " " +
+        colored(C.dim, "out ") + colored(C.text, fmtTokens(t.output));
+    }
+    if (showCache && t.input > 0) {
+      if (line) line += colored(C.dim, " · ");
+      line += colored(C.dim, "Cache ") + colored(C.text, Math.round((t.cacheRead / t.input) * 100) + "%");
     }
     sections.push(line);
   }
 
   // 4. 模型 API 实际耗时（不含挂机和等待输入的时间）
-  const cost = d.cost || {};
-  const apiMs =
-    cost.total_api_duration_ms !== undefined
-      ? Number(cost.total_api_duration_ms)
-      : d.total_api_duration_ms !== undefined
-        ? Number(d.total_api_duration_ms)
-        : NaN;
-  if (Number.isFinite(apiMs) && apiMs > 0) {
-    sections.push(colored(C.dim, "API ") + colored(C.text, fmtDuration(apiMs)));
+  if (sectionEnabled("STATUSLINE_SHOW_API")) {
+    const cost = d.cost || {};
+    const apiMs =
+      cost.total_api_duration_ms !== undefined
+        ? Number(cost.total_api_duration_ms)
+        : d.total_api_duration_ms !== undefined
+          ? Number(d.total_api_duration_ms)
+          : NaN;
+    if (Number.isFinite(apiMs) && apiMs > 0) {
+      sections.push(colored(C.dim, "API ") + colored(C.text, fmtDuration(apiMs)));
+    }
   }
 
   return sections.join(sep);

@@ -164,3 +164,24 @@ test("安装与卸载使用独立配置目录，备份原 settings 且不污染�
     fs.rmSync(fakeClaude, { recursive: true, force: true });
   }
 });
+
+test("环境变量开关可独立隐藏各模块，默认行为不受影响", () => {
+  const payload = {
+    model: { display_name: "Kimi K3.2 Flash" },
+    workspace: { current_dir: "D:\\project\\demo" },
+    context_window: { total_input_tokens: 20000, context_window_size: 200000, used_percentage: 10 },
+    cost: { total_api_duration_ms: 12000 },
+  };
+  const all = runStatusline(payload);
+  assert.ok(all.includes("Kimi K3.2 Flash") && all.includes("Context") && all.includes("API 12s"));
+
+  const partial = runStatusline(payload, {
+    STATUSLINE_SHOW_MODEL: "0",
+    STATUSLINE_SHOW_DIR: "false",
+    STATUSLINE_SHOW_API: "off",
+  });
+  assert.ok(!partial.includes("Kimi K3.2 Flash"));
+  assert.ok(!partial.includes("demo"));
+  assert.ok(!partial.includes("API "));
+  assert.ok(partial.includes("Context 20k/200k (10%)"));
+});
