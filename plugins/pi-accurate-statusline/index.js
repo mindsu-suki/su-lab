@@ -87,16 +87,26 @@ export default function accurateStatusline(pi) {
     ctx.ui.setFooter((tui, theme, footerData) => {
       footerTui = tui;
       const unsub = footerData.onBranchChange(() => tui.requestRender());
+      let cachedEntries = null;
+      let cachedTotals = null;
       return {
         dispose() {
           unsub();
           if (footerTui === tui) footerTui = null;
         },
-        invalidate() {},
+        invalidate() {
+          cachedEntries = null;
+        },
         render(width) {
           refreshContextUsage();
           const branchEntries = ctx.sessionManager?.getBranch?.() || [];
-          const totals = collectUsage(branchEntries);
+          // 会话条目为只读追加数组：引用与长度不变时复用汇总结果，避免每次渲染全量扫描
+          if (branchEntries !== cachedEntries || !cachedTotals || branchEntries.length !== cachedTotals._len) {
+            cachedEntries = branchEntries;
+            cachedTotals = collectUsage(branchEntries);
+            cachedTotals._len = branchEntries.length;
+          }
+          const totals = cachedTotals;
           let contextTokens = state.context?.tokens;
           if (contextTokens === null || contextTokens === undefined) {
             // compaction 后未知，或自定义 provider 未估算时，退回最近一次请求的输入+缓存量
