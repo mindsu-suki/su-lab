@@ -6,13 +6,18 @@
  * - TTFT 为最近 20 次 LLM 请求的真实首 token 等待时间滑动平均
  * - 默认开启，可用 /statusline 切换回 Pi 默认 footer
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { TTFT_WINDOW, buildFooterLine, collectUsage } from "./stats.mjs";
 
+// 本插件所在的包根目录（index.js 位于 <包根>/plugins/pi-accurate-statusline/index.js）
+const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
 const DEFAULT_CONFIG = {
   enabled: true,
+  autoPrioritize: true,
   indent: 2,
   showModel: true,
   showDir: true,
@@ -41,8 +46,49 @@ function loadConfig() {
   return cfg;
 }
 
+/**
+ * 把本包在全局 settings.json 的 packages 中移到第一位。
+ * Pi 串行加载扩展与 session_start 钩子，排第一可让状态栏尽早接管，减少默认 footer 停留时间。
+ * 只写 packages 字段（先写临时文件再原子替换），Pi 的 SettingsManager 仅回写它自身修改的字段，不会覆盖此顺序。
+ */
+export function promotePackageToFirst(agentDir, packageRoot = PACKAGE_ROOT) {
+  try {
+    const file = join(agentDir, "settings.json");
+    const raw = JSON.parse(readFileSync(file, "utf8"));
+    const pkgs = raw?.packages;
+    if (!Array.isArray(pkgs) || pkgs.length < 2) return false;
+
+    const norm = (s) => resolve(String(s)).replace(/\\/g, "/").toLowerCase();
+    const isOurs = (entry) => {
+      const src = typeof entry === "string" ? entry : entry && typeof entry.source === "string" ? entry.source : "";
+      if (!src) return false;
+      if (src.startsWith("git:") || src.startsWith("https://") || src.startsWith("http://")) {
+        return /\/su-lab(\.git)?$/i.test(src);
+      }
+      if (src.startsWith("npm:")) return false;
+      return norm(src) === norm(packageRoot);
+    };
+
+    const idx = pkgs.findIndex(isOurs);
+    if (idx <= 0) return false; // 未找到或已经在第一位
+
+    const next = [pkgs[idx], ...pkgs.filter((_, i) => i !== idx)];
+    const updated = { ...raw, packages: next };
+    const tmp = join(agentDir, `.settings.su-lab.${process.pid}.tmp`);
+    writeFileSync(tmp, JSON.stringify(updated, null, 2) + "\n", "utf8");
+    renameSync(tmp, file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default function accurateStatusline(pi) {
   const config = loadConfig();
+  if (config.autoPrioritize !== false) {
+    const agentDir = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
+    promotePackageToFirst(agentDir);
+  }
   const state = {
     active: config.enabled !== false,
     ttftList: [],

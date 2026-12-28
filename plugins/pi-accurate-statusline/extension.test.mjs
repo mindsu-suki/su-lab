@@ -1,6 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import accurateStatusline from "./index.js";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import accurateStatusline, { promotePackageToFirst } from "./index.js";
+
+test("promotePackageToFirst 把本包移到第一位且保留其他包和配置", () => {
+  const dir = mkdtempSync(join(tmpdir(), "su-lab-prio-"));
+  try {
+    const root = "C:\\pkgs\\su-lab";
+    writeFileSync(
+      join(dir, "settings.json"),
+      JSON.stringify({
+        packages: ["npm:pi-fff", "git:github.com/mindsu-suki/su-lab", "npm:other"],
+        theme: "dark",
+      })
+    );
+    assert.equal(promotePackageToFirst(dir, root), true);
+    const after = JSON.parse(readFileSync(join(dir, "settings.json"), "utf8"));
+    assert.deepEqual(after.packages, ["git:github.com/mindsu-suki/su-lab", "npm:pi-fff", "npm:other"]);
+    assert.equal(after.theme, "dark");
+
+    // 幂等：已在第一位不再改写
+    assert.equal(promotePackageToFirst(dir, root), false);
+
+    // 本地路径安装也能识别
+    writeFileSync(join(dir, "settings.json"), JSON.stringify({ packages: ["npm:pi-fff", root] }));
+    assert.equal(promotePackageToFirst(dir, root), true);
+    assert.equal(JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")).packages[0], root);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 function createMockPi() {
   const handlers = new Map();

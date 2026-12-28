@@ -52,6 +52,7 @@ pi remove git:github.com/mindsu-suki/su-lab
 ```json
 {
   "enabled": true,
+  "autoPrioritize": true,
   "indent": 2,
   "showModel": true,
   "showDir": true,
@@ -64,6 +65,8 @@ pi remove git:github.com/mindsu-suki/su-lab
 ```
 
 改完后执行 `/reload` 生效。`indent` 控制左侧缩进空格数（默认 `2`，设为 `0` 即贴最左）。
+
+`autoPrioritize`（默认 `true`）：Pi 按 `settings.json` 里 `packages` 数组顺序串行加载扩展与执行 `session_start`。插件每次加载会自动检查自己是否排在 `packages` 第一位，不在则自动移到第一位（原子写入，不影响其他包），让下次启动时状态栏最早接管、减少默认 footer 停留。设为 `false` 可关闭此行为。
 
 ## 兼容性提示
 
